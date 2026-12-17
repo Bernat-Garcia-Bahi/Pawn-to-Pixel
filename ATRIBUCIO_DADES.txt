@@ -1,0 +1,19 @@
+ATRIBUCIÓ DE LES DADES — Projecte PIV, tauler d’escacs
+
+Font: New Dataset, versió 2, Roboflow Universe.
+Espai de publicació identificat com a test-t6dds.
+https://universe.roboflow.com/test-t6dds/new-dataset-lv9sg/dataset/2
+
+Llicència indicada al guió oficial de l’assignatura:
+Creative Commons Reconeixement 4.0 Internacional (CC BY 4.0).
+https://creativecommons.org/licenses/by/4.0/
+
+Modificacions: partició per grups, extracció de retalls, redimensionament,
+conversió d’anotacions COCO i generació de figures amb prediccions.
+
+ABANS DE DISTRIBUIR: la fitxa de la font no s’ha pogut verificar directament.
+Comproveu el README de l’exportació original de Roboflow i conserveu el nom
+del creador o les parts designades, la cita original i els avisos de drets,
+llicència i modificacions prèvies, si hi consten. Adjunteu aquests avisos
+a qualsevol ZIP amb imatges originals, retalls o figures derivades.
+Comproveu separadament les condicions dels pesos, codi i models preentrenats.

@@ -1,0 +1,15 @@
+# Python 3.11 recomanat. Les versions efectives es guarden en executar el pipeline.
+numpy
+pandas
+matplotlib
+opencv-python
+imagehash==4.3.1
+Pillow
+tqdm
+scikit-learn
+scipy
+PyYAML
+tensorflow
+ultralytics==8.3.250
+torch
+torchvision
