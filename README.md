@@ -11,10 +11,131 @@ L’avaluació final es va executar sobre els grups de test reservats (306 imatg
 | CNN sobre retalls anotats | Accuracy 97,67%; macro-F1 96,97% |
 | Detector, abans del filtre espacial | Precisió 99,84%; recall 99,86%; F1 99,85% |
 | Detector, després del filtre espacial | Precisió 99,92%; recall 94,41%; F1 97,08% |
-| Sistema integrat | Precisió 96,99%; recall 91,64%; F1 94,24% |
+| Sistema complet, F1 de caixa i classe pre-graella | Precisió 96,99%; recall 91,64%; F1 94,24% |
 | Revisió original de la localització | 13 correctes, 7 parcials de 20 taulers |
 
 Una revisió retrospectiva assistida per IA, amb criteri més estricte, va valorar la localització com a 14 parcials i 6 incorrectes de 20 taulers de test. És una inspecció qualitativa diferent, no una nova execució ni una mètrica geomètrica. El filtre redueix els falsos positius però també descarta deteccions reals. El dataset no inclou etiquetes de les 64 caselles; aquestes valoracions no són exactitud de graella.
+
+## Comparació experimental de la regla de cobertura
+
+A més dels resultats del pipeline principal, s’ha comparat offline la regla `cobertura` amb `base_512` a partir de prediccions desades. Els CSV d’origen són `resultats/comparacio_cnn_validacio.csv`, `resultats/resum.csv` i `resultats/resum_test.csv`; aquests fitxers generats no es versionen al repositori. Els scripts de `experiments/` necessiten també el COCO original i el paquet de resultats de l’execució corresponent. No s’ha tornat a entrenar cap model per obtenir aquesta comparació.
+
+| Mesura | Base | Cobertura | Diferència |
+|---|---:|---:|---:|
+| Detector, F1 de validació | 97,18% | 98,28% | +1,10 punts |
+| Detector, F1 de test | 97,08% | 97,94% | +0,86 punts |
+| Caixes emparellades amb classe correcta, F1 de test | 94,24% | 95,09% | +0,85 punts |
+| Conflictes de casella registrats en test | 457 | 176 | −281 |
+
+La mètrica «caixes emparellades amb classe correcta» aplica IoU i classe a les deteccions; **no** mesura si les 64 caselles són correctes. No hi ha anotacions de casella de referència. Els 457 conflictes de Base i els 1.465 punts ambigus registrats al pipeline original són diagnòstics diferents, no una mètrica d’exactitud; el resum de cobertura només reporta 176 conflictes. A més, el test ja s’havia examinat amb `base_512`; per tant, aquesta comparació retrospectiva no és una avaluació cega independent i no s’ha d’utilitzar per reajustar el sistema.
+
+### CNN ponderada: validació
+
+| Model | Accuracy | Macro-F1 |
+|---|---:|---:|
+| Base | 98,82% | 98,13% |
+| Ponderada | 98,93% | 98,51% |
+
+```mermaid
+xychart-beta
+    title "Macro-F1 de la CNN a validació"
+    x-axis ["Base", "Ponderada"]
+    y-axis "Macro-F1 (%)" 97 --> 100
+    bar [98.13, 98.51]
+```
+
+### Valoració visual de localització: validació
+
+| Configuració | Correctes | Parcials | Incorrectes |
+|---|---:|---:|---:|
+| `base_512` | 16 | 0 | 4 |
+| `base_640` | 12 | 8 | 0 |
+| `regularitat_512` | 14 | 6 | 0 |
+| `regularitat_640` | 10 | 10 | 0 |
+
+### F1 del detector: Base i cobertura
+
+```mermaid
+xychart-beta
+    title "F1 del detector a validació"
+    x-axis ["Base", "Cobertura"]
+    y-axis "F1 (%)" 95 --> 100
+    bar [97.18, 98.28]
+```
+
+```mermaid
+xychart-beta
+    title "F1 del detector a test"
+    x-axis ["Base", "Cobertura"]
+    y-axis "F1 (%)" 95 --> 100
+    bar [97.08, 97.94]
+```
+
+| Test | TP | FP | FN | F1 |
+|---|---:|---:|---:|---:|
+| Base, detecció | 5.908 | 5 | 350 | 97,08% |
+| Cobertura, detecció | 6.010 | 5 | 248 | 97,94% |
+| Base, detecció i classe correcta | 5.735 | 178 | 523 | 94,24% |
+| Cobertura, detecció i classe correcta | 5.835 | 180 | 423 | 95,09% |
+
+```mermaid
+xychart-beta
+    title "F1 de caixes emparellades amb classe correcta"
+    x-axis ["Base", "Cobertura"]
+    y-axis "F1 (%)" 90 --> 100
+    bar [94.24, 95.09]
+```
+
+```mermaid
+xychart-beta
+    title "Conflictes registrats en les graelles de test"
+    x-axis ["Base", "Cobertura"]
+    y-axis "Conflictes" 0 --> 500
+    bar [457, 176]
+```
+
+La revisió visual de `base_512` al test va donar 13 correctes, 7 parcials i 0 incorrectes en l’avaluació original; la revisió retrospectiva estricta assistida per IA va donar 0 correctes, 14 parcials i 6 incorrectes. Són dos criteris qualitatius diferents, no una mètrica d’exactitud geomètrica.
+
+| Revisió de `base_512` en 20 imatges de test | Correctes | Parcials | Incorrectes |
+|---|---:|---:|---:|
+| Valoració original del pipeline | 13 | 7 | 0 |
+| Revisió retrospectiva estricta assistida per IA | 0 | 14 | 6 |
+
+### Exemple de graella predita
+
+Exemple real de `graelles_test.json`, imatge ID 537. Les files es mostren de dalt a baix i les columnes d’esquerra a dreta; `—` indica una casella buida. La imatge d’entrada no és dins del paquet, així que no s’hi associa cap fotografia ni es valora la correcció de les caselles.
+
+Les inicials indiquen el tipus (T torre, C cavall, A alfil, R rei, D dama, P peó) i el color (B blanc, N negre).
+
+| Fila | c1 | c2 | c3 | c4 | c5 | c6 | c7 | c8 |
+|---:|---|---|---|---|---|---|---|---|
+| 1 | TN | PN | — | — | — | — | PB | TB |
+| 2 | — | PN | — | — | — | — | PB | — |
+| 3 | AN | PN | CN | AN | — | CB | PB | AB |
+| 4 | RN | — | PN | — | — | PB | — | RB |
+| 5 | DN | CN | — | PN | — | — | PB | DB |
+| 6 | — | — | PN | — | PB | CB | — | — |
+| 7 | — | PN | — | — | PB | — | AB | — |
+| 8 | TN | PN | — | — | — | PB | — | TB |
+
+### Reproducció dels experiments
+
+Els scripts necessiten el ZIP COCO i l’arxiu original `resultats_escacs.zip` amb prediccions i pesos; aquests paquets no es distribueixen aquí. Executa’ls des d’una carpeta temporal perquè generen CSV/JSON al directori actual i no s’afegeixin accidentalment al repositori:
+
+```powershell
+$work = Join-Path $env:TEMP "piv-experiments"
+New-Item -ItemType Directory -Force $work | Out-Null
+Copy-Item .\experiments\*.py $work
+Push-Location $work
+python .\comparar_validacio.py --dades "C:\ruta\New Dataset.v2i.coco.zip" --resultats "C:\ruta\resultats_escacs.zip" --sortida .\comparacio_validacio
+Push-Location .\comparacio_validacio
+python ..\verificar.py
+Pop-Location
+python .\geometria_test.py "C:\ruta\resultats_escacs.zip" "C:\ruta\New Dataset.v2i.coco.zip"
+python .\cnn_test.py "C:\ruta\resultats_escacs.zip" "C:\ruta\New Dataset.v2i.coco.zip"
+python .\avaluar_test.py "C:\ruta\resultats_escacs.zip" "C:\ruta\New Dataset.v2i.coco.zip"
+Pop-Location
+```
 
 La memòria del projecte és [`INFORME_FINAL.md`](./INFORME_FINAL.md). L’avís d’atribució de dades és a [`ATRIBUCIO_DADES.txt`](./ATRIBUCIO_DADES.txt). Els CSV, models i figures complets es conserven al paquet de resultats local; no s’inclouen en aquest repositori.
 

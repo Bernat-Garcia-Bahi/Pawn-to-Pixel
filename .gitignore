@@ -6,11 +6,20 @@ particions_escacs.csv
 # Model checkpoints and training output
 *.keras
 *.h5
+*.pt
 checkpoints/
 
 # Full local pipeline outputs and downloaded detector weights
 trabajo_escacs/
+treball_cobertura/
 yolov8n.pt
+peces.yaml
+
+# Generated data and results when using a custom output directory
+retalls_96/
+detector_dades/
+originals/
+resultats/
 
 # Python environments and caches
 .venv/

@@ -1,5 +1,7 @@
 # Anàlisi automàtica d’un tauler d’escacs
 
+**Repositori GitHub:** [Bernat-Garcia-Bahi/Pawn-to-Pixel](https://github.com/Bernat-Garcia-Bahi/Pawn-to-Pixel)
+
 **Assignatura:** Image and Video Processing (PIV), Telecom BCN · UPC
 
 **Autors:** Bernat Garcia Bahi i Alex de Jesus Monteagudo
@@ -42,6 +44,13 @@ Els retalls s’escalen a 96 × 96 píxels mantenint la proporció i afegint mar
 
 Es van comparar quatre variants heurístiques, a amplades de 512 i 640 píxels, amb 20 valoracions manuals per variant sobre validació. `base_512` va obtenir 16 valoracions correctes i 4 incorrectes; les altres variants no van superar aquest nombre de valoracions correctes. Per això es va seleccionar `base_512`.
 
+| Configuració | Correctes | Parcials | Incorrectes |
+|---|---:|---:|---:|
+| `base_512` | 16 | 0 | 4 |
+| `base_640` | 12 | 8 | 0 |
+| `regularitat_512` | 14 | 6 | 0 |
+| `regularitat_640` | 10 | 10 | 0 |
+
 La rectificació utilitza quatre cantonades i una homografia a 512 × 512. Els histogrames, perfils de projecció i espectres de Fourier s’utilitzen per comparar candidats, no com a prova suficient que el tauler s’hagi localitzat bé. No hi ha cantonades de referència per calcular un error geomètric.
 
 La revisió retrospectiva més estricta de les figures guardades va valorar `base_512` com a 0 correctes, 15 parcials i 5 incorrectes en validació, i 0 correctes, 14 parcials i 6 incorrectes en test. Són puntuacions qualitatives assistides per IA, no una nova execució ni etiquetes geomètriques de referència. Es conserven també les valoracions originals de validació i test. La configuració seleccionada no es canvia després d’haver examinat el test.
@@ -68,15 +77,89 @@ La matriu de confusió mostra que els errors més freqüents són entre tipus de
 |---|---:|---:|---:|---:|---:|---:|
 | Detector sense filtre espacial | 6.249 | 10 | 9 | 99,84% | 99,86% | 99,85% |
 | Detector amb filtre espacial | 5.908 | 5 | 350 | 99,92% | 94,41% | 97,08% |
-| Sistema complet | 5.735 | 178 | 523 | 96,99% | 91,64% | 94,24% |
+| Sistema complet, F1 de caixa i classe pre-graella | 5.735 | 178 | 523 | 96,99% | 91,64% | 94,24% |
 
 El filtre espacial elimina 5 falsos positius, però també redueix el nombre de deteccions correctes de 6.249 a 5.908 i augmenta els falsos negatius. És una precisió lleugerament superior a canvi d’un recall inferior. En la integració, classificació, filtratge i assignació a casella acumulen errors; per això el resultat complet és inferior al detector aïllat.
 
 Sobre les 5.908 deteccions filtrades i emparellades, la CNN obté accuracy **97,05%** i macro-F1 **95,74%**. L’error de tipus és 2,91% i el de color, 0,12%.
 
+### Comparació offline de la regla de cobertura
+
+Després de l’avaluació principal es va comparar offline `cobertura` amb `base_512`, a partir de prediccions desades. Les xifres següents provenen de `resultats/comparacio_cnn_validacio.csv`, `resultats/resum.csv` i `resultats/resum_test.csv` del paquet del company; aquests fitxers no s’afegeixen al repositori. No s’ha tornat a entrenar cap model.
+
+| Mesura | Base | Cobertura | Diferència |
+|---|---:|---:|---:|
+| Detector, F1 de validació | 97,18% | 98,28% | +1,10 punts |
+| Detector, F1 de test | 97,08% | 97,94% | +0,86 punts |
+| Caixes emparellades amb classe correcta, F1 de test | 94,24% | 95,09% | +0,85 punts |
+| Conflictes de casella registrats en test | 457 | 176 | −281 |
+
+```mermaid
+xychart-beta
+    title "F1 del detector a validació"
+    x-axis ["Base", "Cobertura"]
+    y-axis "F1 (%)" 95 --> 100
+    bar [97.18, 98.28]
+```
+
+```mermaid
+xychart-beta
+    title "F1 del detector a test"
+    x-axis ["Base", "Cobertura"]
+    y-axis "F1 (%)" 95 --> 100
+    bar [97.08, 97.94]
+```
+
+| Test | TP | FP | FN | F1 |
+|---|---:|---:|---:|---:|
+| Base, detecció | 5.908 | 5 | 350 | 97,08% |
+| Cobertura, detecció | 6.010 | 5 | 248 | 97,94% |
+| Base, detecció i classe correcta | 5.735 | 178 | 523 | 94,24% |
+| Cobertura, detecció i classe correcta | 5.835 | 180 | 423 | 95,09% |
+
+```mermaid
+xychart-beta
+    title "F1 de caixes emparellades amb classe correcta"
+    x-axis ["Base", "Cobertura"]
+    y-axis "F1 (%)" 90 --> 100
+    bar [94.24, 95.09]
+```
+
+```mermaid
+xychart-beta
+    title "Conflictes registrats en les graelles de test"
+    x-axis ["Base", "Cobertura"]
+    y-axis "Conflictes" 0 --> 500
+    bar [457, 176]
+```
+
+La mètrica «detecció i classe correcta» compta caixes emparellades per IoU i classe; **no** és una mesura d’exactitud de les 64 caselles. Els 457 conflictes i 1.465 punts de suport ambigus són diagnòstics del pipeline Base original, no mètriques d’exactitud; el resum offline de cobertura només inclou el recompte de conflictes. El test ja s’havia examinat amb `base_512`, de manera que aquesta comparació retrospectiva no és una avaluació cega independent. No s’han d’utilitzar aquests resultats per reajustar el sistema. La regla de cobertura es manté com a experiment offline: el codi principal del repositori no s’ha substituït.
+
 ### Revisió visual del tauler
 
 La valoració original del pipeline per a `base_512` va ser **13 correctes, 7 parcials i 0 incorrectes** en 20 imatges de test. En la revisió retrospectiva posterior, amb un criteri més estricte, la valoració assistida per IA va ser **0 correctes, 14 parcials i 6 incorrectes**. Es reporten totes dues per fer explícita la diferència de criteri. La segona valoració no és una nova execució ni una etiqueta de ground truth; les dues són inspeccions qualitatives d’una mostra petita, no una estimació d’accuracy geomètrica ni de casella exacta.
+
+| Revisió de `base_512` sobre 20 imatges de test | Correctes | Parcials | Incorrectes |
+|---|---:|---:|---:|
+| Valoració original del pipeline | 13 | 7 | 0 |
+| Revisió retrospectiva estricta assistida per IA | 0 | 14 | 6 |
+
+### Exemple de graella predita
+
+La graella següent és l’entrada de `graelles_test.json` per a la imatge ID 537. Les files són de dalt a baix i les columnes d’esquerra a dreta; `—` indica una casella buida. El paquet del company no inclou la fotografia d’entrada, per tant aquest exemple mostra només la predicció i no permet jutjar-ne l’exactitud.
+
+Les inicials indiquen el tipus (T torre, C cavall, A alfil, R rei, D dama, P peó) i el color (B blanc, N negre).
+
+| Fila | c1 | c2 | c3 | c4 | c5 | c6 | c7 | c8 |
+|---:|---|---|---|---|---|---|---|---|
+| 1 | TN | PN | — | — | — | — | PB | TB |
+| 2 | — | PN | — | — | — | — | PB | — |
+| 3 | AN | PN | CN | AN | — | CB | PB | AB |
+| 4 | RN | — | PN | — | — | PB | — | RB |
+| 5 | DN | CN | — | PN | — | — | PB | DB |
+| 6 | — | — | PN | — | PB | CB | — | — |
+| 7 | — | PN | — | — | PB | — | AB | — |
+| 8 | TN | PN | — | — | — | PB | — | TB |
 
 El registre automàtic compta 457 conflictes i 1.465 punts de suport ambigus. Són diagnòstics del procés d’assignació, no errors independents ni una mètrica d’exactitud. Les zero «fallades de tauler» indiquen que es va trobar algun candidat en cada imatge, no que la geometria fos sempre correcta.
 
@@ -93,7 +176,7 @@ No es van utilitzar els resultats de test per triar configuracions. No es recoma
 
 ## Reproductibilitat i material de suport
 
-La configuració final utilitza llavor 42, Python 3.11.9, TensorFlow 2.22.0, OpenCV 5.1.0, Ultralytics 8.3.250 i PyTorch 2.15.0+cpu. El registre del detector indica aproximadament 7.764 segons per a l’última sessió, no necessàriament el temps acumulat de tot l’entrenament, que es va reprendre en diverses sessions. Les dependències instal·lables són a [`requirements.txt`](./requirements.txt); les versions capturades i els artefactes detallats són al paquet local `trabajo_escacs/resultats_escacs.zip`, que no es versiona perquè ocupa aproximadament 146 MB.
+La configuració final utilitza llavor 42, Python 3.11.9, TensorFlow 2.22.0, OpenCV 5.1.0, Ultralytics 8.3.250 i PyTorch 2.15.0+cpu. El registre del detector indica aproximadament 7.764 segons per a l’última sessió, no necessàriament el temps acumulat de tot l’entrenament, que es va reprendre en diverses sessions. Les dependències instal·lables són a [`requirements.txt`](./requirements.txt); les versions capturades i els artefactes detallats són al paquet local `trabajo_escacs/resultats_escacs.zip`, que no es versiona perquè ocupa aproximadament 146 MB. `requirements.txt` no fixa la versió d’OpenCV; per tant, l’entorn instal·lat no queda garantit a 5.1.0, i l’enllaç de documentació del codi apunta a la branca 4.x.
 
 El repositori no inclou el dataset ni els pesos generats. Cal obtenir les dades d’una font autoritzada i verificar les condicions d’atribució i distribució abans de compartir-les. Les figures i taules detallades (matrius de confusió, corbes, errors i Fourier) es conserven al paquet de resultats per compartir separadament. Si un ZIP compartit conté imatges originals, retalls o figures derivades, incloeu-hi [`ATRIBUCIO_DADES.txt`](./ATRIBUCIO_DADES.txt) i els avisos originals de l’exportació.
 
